@@ -4,6 +4,7 @@
   const STORAGE_KEY = "henglian-profile-v1";
   const PLAN_KEY = "henglian-plan-v1";
   const BACKGROUND_KEY = "henglian-background-v1";
+  const LANGUAGE_KEY = "henglian-language-v1";
   const form = document.getElementById("profileForm");
   const emptyState = document.getElementById("emptyState");
   const planContent = document.getElementById("planContent");
@@ -14,13 +15,56 @@
   let toastTimer = null;
   let editorDraft = null;
   let backgroundDraft = null;
+  let language = localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "zh-CN";
 
-  const goalLabels = { cut: "减脂", maintain: "维持", gain: "增肌" };
-  const locationLabels = { home: "居家", gym: "健身房" };
-  const dietLabels = { balanced: "均衡饮食", vegetarian: "蛋奶素", vegan: "纯素", pescatarian: "鱼素" };
-  const weekdayLabels = { mon: "周一", tue: "周二", wed: "周三", thu: "周四", fri: "周五", sat: "周六", sun: "周日" };
+  const labels = {
+    goal: { cut: ["减脂", "Fat loss"], maintain: ["维持", "Maintain"], gain: ["增肌", "Muscle gain"] },
+    location: { home: ["居家", "Home"], gym: ["健身房", "Gym"] },
+    diet: { balanced: ["均衡饮食", "Balanced"], vegetarian: ["蛋奶素", "Vegetarian"], vegan: ["纯素", "Vegan"], pescatarian: ["鱼素", "Pescatarian"] },
+    weekday: { mon: ["周一", "Monday"], tue: ["周二", "Tuesday"], wed: ["周三", "Wednesday"], thu: ["周四", "Thursday"], fri: ["周五", "Friday"], sat: ["周六", "Saturday"], sun: ["周日", "Sunday"] },
+    part: { chest: ["胸部", "Chest"], back: ["背部", "Back"], shoulders: ["肩部", "Shoulders"], arms: ["手臂", "Arms"], legs: ["腿部", "Legs"], glutes: ["臀部", "Glutes"], core: ["核心", "Core"], cardio: ["有氧", "Cardio"] }
+  };
   const allParts = ["chest", "back", "shoulders", "arms", "legs", "glutes", "core", "cardio"];
-  const partLabels = { chest: "胸部", back: "背部", shoulders: "肩部", arms: "手臂", legs: "腿部", glutes: "臀部", core: "核心", cardio: "有氧" };
+  const staticEnglish = {
+    "衡": "H", "衡练": "HengLian", "衡练 · 健身计划工作台": "HengLian · Fitness Plan Workbench", "训练与饮食计划工作台": "Workout & nutrition planning",
+    "导入计划": "Import", "本机自动保存": "Saved locally", "个人档案": "Profile", "制定你的计划": "Build your plan", "身体信息": "Body details",
+    "性别": "Sex", "男": "Male", "女": "Female", "年龄": "Age", "岁": "yrs", "身高": "Height", "体重": "Weight", "目标与节奏": "Goal & schedule",
+    "减脂": "Fat loss", "温和热量缺口": "Moderate calorie deficit", "维持": "Maintain", "平衡体能状态": "Support steady performance", "增肌": "Muscle gain", "适度热量盈余": "Moderate calorie surplus",
+    "日常活动水平": "Daily activity level", "久坐为主": "Mostly sedentary", "轻度活动（每周 1–3 次）": "Light activity (1–3 days/week)", "中度活动（每周 3–5 次）": "Moderate activity (3–5 days/week)", "高强度活动（每周 6–7 次）": "High activity (6–7 days/week)",
+    "每周训练": "Training days/week", "2 天": "2 days", "3 天": "3 days", "4 天": "4 days", "5 天": "5 days", "6 天": "6 days", "训练地点": "Training location", "居家": "Home", "健身房": "Gym",
+    "选择训练日": "Choose training days", "已选 3 / 3 天": "Selected 3 / 3 days", "一": "M", "二": "T", "三": "W", "四": "T", "五": "F", "六": "S", "日": "S",
+    "周一": "Monday", "周二": "Tuesday", "周三": "Wednesday", "周四": "Thursday", "周五": "Friday", "周六": "Saturday", "周日": "Sunday", "训练日数量需与每周训练天数一致。": "The selected weekdays must match your weekly training days.",
+    "每天训练几个部位": "Body parts per day", "1 个部位": "1 body part", "2 个部位": "2 body parts", "3 个部位": "3 body parts", "4 个部位": "4 body parts", "当前安排至少需要 3 个部位/天。": "This schedule needs at least 3 body parts per day.",
+    "暂不训练的部位": "Exclude body parts", "可多选": "Select any", "胸部": "Chest", "背部": "Back", "肩部": "Shoulders", "手臂": "Arms", "腿部": "Legs", "臀部": "Glutes", "核心": "Core", "有氧": "Cardio", "勾选后，计划会剔除该部位的主要训练动作。": "Selected body parts will be excluded from the plan.",
+    "饮食条件": "Nutrition preferences", "饮食偏好": "Diet preference", "均衡饮食": "Balanced", "蛋奶素": "Vegetarian", "纯素": "Vegan", "鱼素": "Pescatarian", "忌口或过敏": "Foods to avoid or allergies",
+    "生成我的计划": "Generate my plan", "自定义训练计划": "Create custom plan", "天训练": "training days", "等待生成": "Ready when you are", "从身体数据到本周行动": "Turn your profile into this week's plan", "填写左侧档案后，这里会出现每日营养目标、训练安排和三日轮换餐单。": "Complete your profile to see daily nutrition targets, workouts, and a three-day rotating meal plan.",
+    "当前计划": "Current plan", "你的平衡计划": "Your balanced plan", "编辑": "Edit", "分享": "Share", "复制": "Copy", "打印": "Print", "每日热量": "Daily calories", "蛋白质": "Protein", "修复与生长": "Recovery & growth", "碳水": "Carbs", "训练能量": "Training fuel", "脂肪": "Fat", "基础生理所需": "Essential function",
+    "训练计划": "Workout plan", "饮食计划": "Meal plan", "计算依据": "How it is calculated", "健康提示": "Health note", "本工具提供一般健身与饮食参考，不替代医疗建议。未成年人、孕期人群，以及有慢性疾病、运动损伤或饮食障碍史的人，请先咨询医生或注册营养师。": "This tool provides general fitness and nutrition guidance, not medical advice. Minors, pregnant people, and anyone with chronic illness, injuries, or a history of eating disorders should consult a doctor or registered dietitian first.",
+    "自定义训练": "Custom workout", "编辑训练计划": "Edit workout plan", "计划名称": "Plan name", "取消": "Cancel", "保存自定义计划": "Save custom plan", "分享与导入": "Share & import", "训练计划分享码": "Workout share code", "当前计划分享码": "Current plan share code", "一键复制短码": "Copy short code", "正在生成短码…": "Generating short code…", "分享码仅包含训练日期、动作、部位、组数和次数，不包含身体档案或饮食数据。": "The share code includes only training days, exercises, body parts, sets, and reps. It does not include your body profile or diet data.", "导入别人分享的代码": "Import a shared code", "导入训练计划": "Import workout plan",
+    "外观": "Appearance", "工作台背景": "Workbench background", "背景颜色": "Background color", "背景图片": "Background image", "支持 PNG、JPG、WebP，最大 1.5 MB。": "PNG, JPG, or WebP, up to 1.5 MB.", "图片强度": "Image intensity", "恢复默认": "Reset", "保存背景": "Save background",
+    "界面语言": "Interface language", "衡练首页": "HengLian home", "导入训练计划分享码": "Import a workout share code", "自定义工作台背景": "Customize workbench background", "健身目标": "Fitness goal", "暂不训练的部位": "Body parts to exclude", "计划内容": "Plan content", "每日营养目标": "Daily nutrition targets", "删除计划并重新开始": "Delete plan and start over", "关闭编辑器": "Close editor", "关闭分享窗口": "Close share dialog", "关闭背景设置": "Close background settings", "灰白": "Soft gray", "薄荷灰": "Mint gray", "雾蓝": "Mist blue", "浅陶色": "Light clay", "浅紫灰": "Light violet gray", "自选颜色": "Custom color",
+    "例如：乳制品、花生、海鲜": "e.g. dairy, peanuts, seafood", "例如：我的五日增肌计划": "e.g. My five-day muscle plan", "在此粘贴 HL2 分享码或旧版代码": "Paste an HL2 or legacy share code here", "分享训练计划": "Share workout plan", "复制计划": "Copy plan", "打印计划": "Print plan"
+  };
+  const staticTextEntries = [];
+  const staticAttributeEntries = [];
+  const exerciseEnglish = {
+    "深蹲": "Back squat", "卧推": "Bench press", "高位下拉": "Lat pulldown", "罗马尼亚硬拉": "Romanian deadlift", "平板支撑": "Plank", "坐姿划船": "Seated row", "哑铃肩推": "Dumbbell shoulder press", "绳索下压": "Cable pushdown", "腿举": "Leg press", "腿弯举": "Leg curl", "提踵": "Calf raise", "杠铃卧推": "Barbell bench press", "上斜哑铃推举": "Incline dumbbell press", "坐姿肩推": "Seated shoulder press", "侧平举": "Lateral raise", "硬拉": "Deadlift", "器械划船": "Machine row", "面拉": "Face pull", "哑铃弯举": "Dumbbell curl", "保加利亚分腿蹲": "Bulgarian split squat", "划船机": "Rowing machine", "壶铃摆动": "Kettlebell swing", "农夫行走": "Farmer carry", "死虫": "Dead bug", "舒缓拉伸": "Easy stretching", "杯式深蹲": "Goblet squat", "俯卧撑": "Push-up", "弹力带划船": "Band row", "臀桥": "Glute bridge", "反向飞鸟": "Reverse fly", "窄距俯卧撑": "Close-grip push-up", "哑铃罗马尼亚硬拉": "Dumbbell Romanian deadlift", "反向箭步蹲": "Reverse lunge", "单腿臀桥": "Single-leg glute bridge", "站姿提踵": "Standing calf raise", "上斜俯卧撑": "Incline push-up", "椅上臂屈伸": "Chair dip", "弹力带下拉": "Band pulldown", "单臂哑铃划船": "One-arm dumbbell row", "弹力带面拉": "Band face pull", "开合跳": "Jumping jack", "登山跑": "Mountain climber", "徒手深蹲": "Bodyweight squat", "新动作": "New exercise"
+  };
+  const foodEnglish = {
+    "燕麦牛奶碗": "Oatmeal with milk", "燕麦无糖豆乳碗": "Oatmeal with unsweetened soy milk", "水煮蛋": "boiled egg", "糙米鸡胸肉彩椒碗": "brown rice, chicken, and pepper bowl", "无糖酸奶": "plain yogurt", "蓝莓": "blueberries", "清蒸鱼": "steamed fish", "红薯": "sweet potato", "绿叶菜": "leafy greens", "全麦吐司": "whole-grain toast", "鸡蛋": "egg", "香蕉": "banana", "牛肉荞麦面": "beef soba noodles", "青菜": "greens", "苹果": "apple", "原味坚果": "unsalted nuts", "虾仁豆腐": "shrimp and tofu", "杂粮饭": "mixed-grain rice", "小米粥": "millet porridge", "时蔬": "seasonal vegetables", "番茄鸡肉意面": "tomato chicken pasta", "沙拉": "salad", "低脂牛奶": "low-fat milk", "水果": "fruit", "瘦牛肉": "lean beef", "土豆": "potato", "西兰花": "broccoli", "豆腐糙米彩椒碗": "tofu, brown rice, and pepper bowl", "菌菇豆干": "mushrooms and dried tofu", "鹰嘴豆荞麦面": "chickpea soba noodles", "番茄鸡蛋": "tomato and egg", "豆腐番茄意面": "tofu tomato pasta", "天贝土豆": "tempeh and potato", "豆乳燕麦碗": "soy oatmeal bowl", "奇亚籽": "chia seeds", "鹰嘴豆泥": "hummus", "毛豆": "edamame", "南瓜籽": "pumpkin seeds", "麻婆豆腐": "mapo tofu", "豆干": "dried tofu", "天贝番茄意面": "tempeh tomato pasta", "无糖豆乳": "unsweetened soy milk", "扁豆土豆煲": "lentil and potato stew", "金枪鱼糙米彩椒碗": "tuna, brown rice, and pepper bowl", "虾仁荞麦面": "shrimp soba noodles", "三文鱼豆腐": "salmon and tofu", "金枪鱼番茄意面": "tuna tomato pasta", "虾仁土豆": "shrimp and potato", "香煎豆腐": "pan-seared tofu", "烤鹰嘴豆": "roasted chickpeas", "糙米饭": "brown rice"
+  };
+
+  function ui(chinese, english) { return language === "en" ? english : chinese; }
+  function label(group, key) { return labels[group][key][language === "en" ? 1 : 0]; }
+  function translateExerciseName(name) { return language === "en" && exerciseEnglish[name] ? exerciseEnglish[name] : name; }
+  function translateReps(reps) {
+    if (language !== "en") return reps;
+    return String(reps).replace("力竭前2次", "2 reps in reserve").replace(/秒/g, " sec").replace(/分钟/g, " min").replace(/米/g, " m").replace(/\/侧/g, "/side");
+  }
+  function translateFood(food) {
+    if (language !== "en") return food;
+    return String(food).split(" + ").map(function (item) { return foodEnglish[item] || item; }).join(" + ");
+  }
   const defaultWeekdays = {
     2: ["tue", "sat"],
     3: ["mon", "wed", "fri"],
@@ -73,6 +117,48 @@
     ]
   };
 
+  function captureStaticTranslations() {
+    const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement && ["SCRIPT", "STYLE"].includes(node.parentElement.tagName)) continue;
+      const chinese = node.nodeValue.trim();
+      if (!staticEnglish[chinese]) continue;
+      const leading = node.nodeValue.match(/^\s*/)[0];
+      const trailing = node.nodeValue.match(/\s*$/)[0];
+      staticTextEntries.push({ node: node, chinese: chinese, english: staticEnglish[chinese], leading: leading, trailing: trailing });
+    }
+    document.querySelectorAll("[title], [aria-label], [placeholder]").forEach(function (element) {
+      ["title", "aria-label", "placeholder"].forEach(function (attribute) {
+        const chinese = element.getAttribute(attribute);
+        if (chinese && staticEnglish[chinese]) staticAttributeEntries.push({ element: element, attribute: attribute, chinese: chinese, english: staticEnglish[chinese] });
+      });
+    });
+  }
+
+  function applyStaticTranslations() {
+    staticTextEntries.forEach(function (entry) {
+      entry.node.nodeValue = entry.leading + (language === "en" ? entry.english : entry.chinese) + entry.trailing;
+    });
+    staticAttributeEntries.forEach(function (entry) {
+      entry.element.setAttribute(entry.attribute, language === "en" ? entry.english : entry.chinese);
+    });
+    document.title = language === "en" ? staticEnglish["衡练 · 健身计划工作台"] : "衡练 · 健身计划工作台";
+  }
+
+  function applyLanguage(nextLanguage, persist) {
+    language = nextLanguage === "en" ? "en" : "zh-CN";
+    if (persist !== false) localStorage.setItem(LANGUAGE_KEY, language);
+    document.documentElement.lang = language;
+    document.getElementById("languageSelect").value = language;
+    applyStaticTranslations();
+    updateWeekdayCount();
+    syncPartsPerDayLimits();
+    if (formError.textContent) formError.textContent = validateProfile(getProfile());
+    if (currentPlan) renderPlan(currentPlan);
+    if (editorDraft && document.getElementById("customPlanDialog").open) renderEditorDays();
+  }
+
   function getProfile() {
     const data = new FormData(form);
     return {
@@ -93,15 +179,15 @@
   }
 
   function validateProfile(profile) {
-    if (!Number.isFinite(profile.age) || profile.age < 18 || profile.age > 80) return "请输入 18–80 岁之间的年龄。";
-    if (!Number.isFinite(profile.height) || profile.height < 130 || profile.height > 220) return "请输入 130–220 cm 之间的身高。";
-    if (!Number.isFinite(profile.weight) || profile.weight < 35 || profile.weight > 250) return "请输入 35–250 kg 之间的体重。";
-    if (profile.weekdays.length !== profile.days) return "请选择恰好 " + profile.days + " 个训练日。";
-    if (profile.excludeParts.length === allParts.length) return "请至少保留一个训练部位。";
+    if (!Number.isFinite(profile.age) || profile.age < 18 || profile.age > 80) return ui("请输入 18–80 岁之间的年龄。", "Enter an age between 18 and 80.");
+    if (!Number.isFinite(profile.height) || profile.height < 130 || profile.height > 220) return ui("请输入 130–220 cm 之间的身高。", "Enter a height between 130 and 220 cm.");
+    if (!Number.isFinite(profile.weight) || profile.weight < 35 || profile.weight > 250) return ui("请输入 35–250 kg 之间的体重。", "Enter a weight between 35 and 250 kg.");
+    if (profile.weekdays.length !== profile.days) return ui("请选择恰好 " + profile.days + " 个训练日。", "Choose exactly " + profile.days + " training days.");
+    if (profile.excludeParts.length === allParts.length) return ui("请至少保留一个训练部位。", "Keep at least one body part in the plan.");
     const activePartCount = allParts.length - profile.excludeParts.length;
     const minimumParts = Math.ceil(activePartCount / profile.days);
-    if (profile.partsPerDay < minimumParts) return "每天至少选择 " + minimumParts + " 个部位，才能在一周内覆盖当前保留部位。";
-    if (profile.partsPerDay > activePartCount) return "每天训练部位数不能超过当前保留的 " + activePartCount + " 个部位。";
+    if (profile.partsPerDay < minimumParts) return ui("每天至少选择 " + minimumParts + " 个部位，才能在一周内覆盖当前保留部位。", "Choose at least " + minimumParts + " body parts per day to cover the included areas this week.");
+    if (profile.partsPerDay > activePartCount) return ui("每天训练部位数不能超过当前保留的 " + activePartCount + " 个部位。", "Body parts per day cannot exceed the " + activePartCount + " currently included.");
     return "";
   }
 
@@ -136,7 +222,7 @@
   }
 
   function buildWorkouts(profile) {
-    const dayNames = profile.weekdays.map(function (day) { return weekdayLabels[day]; });
+    const dayNames = profile.weekdays.map(function (day) { return label("weekday", day); });
     const activeParts = allParts.filter(function (part) { return !profile.excludeParts.includes(part); });
     const assignments = distributeParts(activeParts, profile.days, profile.partsPerDay);
     const exercisePools = buildExercisePools(profile.location);
@@ -168,15 +254,15 @@
           exerciseDetails.push(detail);
           exercises.push(formatExercise(detail));
         });
-        partVolumes.push(partLabels[part] + " " + partSets + " 组");
+        partVolumes.push(label("part", part) + " " + partSets + ui(" 组", " sets"));
       });
 
       const minutes = Math.round(dailyTarget * 3.5 + 10);
       return {
         day: dayNames[dayIndex],
         weekday: profile.weekdays[dayIndex],
-        focus: parts.map(function (part) { return partLabels[part]; }).join(" · "),
-        duration: "约 " + Math.max(35, minutes - 8) + "–" + (minutes + 8) + " 分钟",
+        focus: parts.map(function (part) { return label("part", part); }).join(" · "),
+        duration: ui("约 " + Math.max(35, minutes - 8) + "–" + (minutes + 8) + " 分钟", "About " + Math.max(35, minutes - 8) + "–" + (minutes + 8) + " min"),
         totalSets: dailyTarget,
         partVolumes: partVolumes,
         exercises: exercises,
@@ -270,15 +356,16 @@
   }
 
   function replaceAvoidedFood(text, avoid) {
+    const normalizedAvoid = avoid.toLowerCase();
     const rules = [
-      { words: ["奶", "乳", "酸奶"], pattern: /牛奶|酸奶|低脂牛奶|无糖酸奶/g, replacement: "无糖豆乳" },
-      { words: ["蛋"], pattern: /水煮蛋|鸡蛋|番茄鸡蛋/g, replacement: "香煎豆腐" },
-      { words: ["花生", "坚果"], pattern: /原味坚果|南瓜籽/g, replacement: "烤鹰嘴豆" },
-      { words: ["海鲜", "鱼", "虾"], pattern: /清蒸鱼|金枪鱼|虾仁|三文鱼/g, replacement: "香煎豆腐" },
-      { words: ["麸质", "小麦"], pattern: /全麦吐司|荞麦面|意面/g, replacement: "糙米饭" }
+      { words: ["奶", "乳", "酸奶", "dairy", "milk", "yogurt"], pattern: /牛奶|酸奶|低脂牛奶|无糖酸奶/g, replacement: "无糖豆乳" },
+      { words: ["蛋", "egg"], pattern: /水煮蛋|鸡蛋|番茄鸡蛋/g, replacement: "香煎豆腐" },
+      { words: ["花生", "坚果", "peanut", "nuts"], pattern: /原味坚果|南瓜籽/g, replacement: "烤鹰嘴豆" },
+      { words: ["海鲜", "鱼", "虾", "seafood", "fish", "shrimp"], pattern: /清蒸鱼|金枪鱼|虾仁|三文鱼/g, replacement: "香煎豆腐" },
+      { words: ["麸质", "小麦", "gluten", "wheat"], pattern: /全麦吐司|荞麦面|意面/g, replacement: "糙米饭" }
     ];
     return rules.reduce(function (value, rule) {
-      return rule.words.some(function (word) { return avoid.includes(word); }) ? value.replace(rule.pattern, rule.replacement) : value;
+      return rule.words.some(function (word) { return normalizedAvoid.includes(word); }) ? value.replace(rule.pattern, rule.replacement) : value;
     }, text);
   }
 
@@ -304,17 +391,17 @@
     const profile = plan.profile;
     emptyState.hidden = true;
     planContent.hidden = false;
-    document.getElementById("generateLabel").textContent = "更新当前计划";
+    document.getElementById("generateLabel").textContent = ui("更新当前计划", "Update current plan");
     document.getElementById("planHeading").textContent = plan.isCustom
-      ? (plan.customTitle || "我的自定义计划") + " · " + profile.days + " 日自定义计划"
-      : goalLabels[profile.goal] + " · " + profile.days + " 日训练计划";
-    const trainingDays = profile.weekdays.map(function (day) { return weekdayLabels[day]; }).join("、");
-    document.getElementById("planMeta").textContent = profile.height + " cm · " + profile.weight + " kg · " + locationLabels[profile.location] + " · 每天 " + profile.partsPerDay + " 个部位 · " + trainingDays + " · " + dietLabels[profile.diet];
+      ? (plan.customTitle || ui("我的自定义计划", "My custom plan")) + ui(" · " + profile.days + " 日自定义计划", " · " + profile.days + "-day custom plan")
+      : label("goal", profile.goal) + ui(" · " + profile.days + " 日训练计划", " · " + profile.days + "-day workout plan");
+    const trainingDays = profile.weekdays.map(function (day) { return label("weekday", day); }).join(language === "en" ? ", " : "、");
+    document.getElementById("planMeta").textContent = profile.height + " cm · " + profile.weight + " kg · " + label("location", profile.location) + ui(" · 每天 " + profile.partsPerDay + " 个部位 · ", " · " + profile.partsPerDay + " body parts/day · ") + trainingDays + " · " + label("diet", profile.diet);
     document.getElementById("caloriesValue").textContent = plan.calories;
     document.getElementById("proteinValue").textContent = plan.protein;
     document.getElementById("carbsValue").textContent = plan.carbs;
     document.getElementById("fatValue").textContent = plan.fat;
-    document.getElementById("calorieNote").textContent = plan.minimumApplied ? "已应用基础热量下限" : (goalLabels[profile.goal] + "目标");
+    document.getElementById("calorieNote").textContent = plan.minimumApplied ? ui("已应用基础热量下限", "Minimum calorie floor applied") : ui(label("goal", profile.goal) + "目标", label("goal", profile.goal) + " target");
     renderWorkouts(plan);
     renderMeals(plan);
     renderBasis(plan);
@@ -322,33 +409,44 @@
 
   function renderWorkouts(plan) {
     const rows = plan.workouts.map(function (workout) {
-      const exercises = workout.exercises.map(function (item) { return "<li>" + escapeHtml(item) + "</li>"; }).join("");
-      return "<article class=\"workout-row\"><div class=\"day-badge\">" + workout.day + "</div><div class=\"workout-focus\"><h3>" + workout.focus + "</h3><p><strong>" + workout.totalSets + " 有效组</strong> · " + workout.duration + "</p><small class=\"volume-breakdown\">" + workout.partVolumes.join(" · ") + "</small></div><ol class=\"exercise-list\">" + exercises + "</ol></article>";
+      const details = getExerciseDetails(workout);
+      const parts = Array.from(new Set(details.map(function (detail) { return detail.part; })));
+      const volumeByPart = {};
+      details.forEach(function (detail) { volumeByPart[detail.part] = (volumeByPart[detail.part] || 0) + Number(detail.sets); });
+      const exercises = details.map(function (detail) {
+        return "<li>" + escapeHtml(translateExerciseName(detail.name) + " " + detail.sets + "×" + translateReps(detail.reps)) + "</li>";
+      }).join("");
+      const minutes = Math.round(workout.totalSets * 3.5 + 10);
+      const minimumMinutes = plan.isCustom ? 25 : 35;
+      const duration = ui("约 " + Math.max(minimumMinutes, minutes - 8) + "–" + (minutes + 8) + " 分钟", "About " + Math.max(minimumMinutes, minutes - 8) + "–" + (minutes + 8) + " min");
+      const volumes = parts.map(function (part) { return label("part", part) + " " + volumeByPart[part] + ui(" 组", " sets"); });
+      return "<article class=\"workout-row\"><div class=\"day-badge\">" + label("weekday", workout.weekday) + "</div><div class=\"workout-focus\"><h3>" + parts.map(function (part) { return label("part", part); }).join(" · ") + "</h3><p><strong>" + workout.totalSets + ui(" 有效组", " effective sets") + "</strong> · " + duration + "</p><small class=\"volume-breakdown\">" + volumes.join(" · ") + "</small></div><ol class=\"exercise-list\">" + exercises + "</ol></article>";
     }).join("");
-    const skipped = plan.profile.excludeParts.map(function (part) { return partLabels[part]; }).join("、");
-    const skippedText = skipped ? "已跳过：" + skipped + "。" : "未排除训练部位。";
+    const skipped = plan.profile.excludeParts.map(function (part) { return label("part", part); }).join(language === "en" ? ", " : "、");
+    const skippedText = skipped ? ui("已跳过：" + skipped + "。", "Excluded: " + skipped + ".") : ui("未排除训练部位。", "No body parts excluded.");
     const setRange = plan.workouts.map(function (workout) { return workout.totalSets; });
     const minSets = Math.min.apply(null, setRange);
     const maxSets = Math.max.apply(null, setRange);
-    const balanceText = minSets === maxSets ? "每天均为 " + minSets + " 个有效组" : "每天 " + minSets + "–" + maxSets + " 个有效组";
-    document.getElementById("trainingTab").innerHTML = "<div class=\"week-summary\"><div><p class=\"eyebrow\">本周安排</p><h3>" + balanceText + "</h3></div><p>" + skippedText + " 相同部位尽量间隔 48 小时。</p></div><div class=\"schedule-list\">" + rows + "</div>";
+    const balanceText = minSets === maxSets ? ui("每天均为 " + minSets + " 个有效组", minSets + " effective sets each day") : ui("每天 " + minSets + "–" + maxSets + " 个有效组", minSets + "–" + maxSets + " effective sets each day");
+    document.getElementById("trainingTab").innerHTML = "<div class=\"week-summary\"><div><p class=\"eyebrow\">" + ui("本周安排", "This week") + "</p><h3>" + balanceText + "</h3></div><p>" + skippedText + " " + ui("相同部位尽量间隔 48 小时。", "Allow about 48 hours before training the same body part again.") + "</p></div><div class=\"schedule-list\">" + rows + "</div>";
   }
 
   function renderMeals(plan) {
-    const mealDays = plan.meals.map(function (day) {
-      const items = day.items.map(function (item) {
-        return "<article class=\"meal-item\"><span>" + item.name + " · 约 " + item.calories + " kcal</span><strong>" + escapeHtml(item.food) + "</strong><p>按饥饿程度微调主食与蔬菜份量。</p></article>";
+    const mealNames = [["早餐", "Breakfast"], ["午餐", "Lunch"], ["加餐", "Snack"], ["晚餐", "Dinner"]];
+    const mealDays = plan.meals.map(function (day, dayIndex) {
+      const items = day.items.map(function (item, itemIndex) {
+        return "<article class=\"meal-item\"><span>" + mealNames[itemIndex][language === "en" ? 1 : 0] + ui(" · 约 ", " · About ") + item.calories + " kcal</span><strong>" + escapeHtml(translateFood(item.food)) + "</strong><p>" + ui("按饥饿程度微调主食与蔬菜份量。", "Adjust staple foods and vegetables to match your hunger.") + "</p></article>";
       }).join("");
-      return "<section class=\"meal-day\"><div class=\"meal-day-heading\"><h3>" + day.day + "</h3><span>四餐分配参考</span></div><div class=\"meal-grid\">" + items + "</div></section>";
+      return "<section class=\"meal-day\"><div class=\"meal-day-heading\"><h3>" + ui("第 " + (dayIndex + 1) + " 天", "Day " + (dayIndex + 1)) + "</h3><span>" + ui("四餐分配参考", "Four-meal guide") + "</span></div><div class=\"meal-grid\">" + items + "</div></section>";
     }).join("");
-    const avoidNote = plan.profile.avoid ? "<div class=\"avoid-note\"><strong>已避开：</strong>" + escapeHtml(plan.profile.avoid) + "。购买包装食品时仍需核对配料表与交叉污染提示。</div>" : "";
-    document.getElementById("mealsTab").innerHTML = "<div class=\"meal-summary\"><div><p class=\"eyebrow\">三日轮换</p><h3>" + dietLabels[plan.profile.diet] + "餐单模板</h3></div><p>每日饮水约 30–35 ml/kg，训练日根据出汗量补充。</p></div><div class=\"meal-days\">" + mealDays + "</div>" + avoidNote;
+    const avoidNote = plan.profile.avoid ? "<div class=\"avoid-note\"><strong>" + ui("已避开：", "Avoiding: ") + "</strong>" + escapeHtml(plan.profile.avoid) + ui("。购买包装食品时仍需核对配料表与交叉污染提示。", ". Check packaged-food ingredients and cross-contamination warnings.") + "</div>" : "";
+    document.getElementById("mealsTab").innerHTML = "<div class=\"meal-summary\"><div><p class=\"eyebrow\">" + ui("三日轮换", "Three-day rotation") + "</p><h3>" + ui(label("diet", plan.profile.diet) + "餐单模板", label("diet", plan.profile.diet) + " meal template") + "</h3></div><p>" + ui("每日饮水约 30–35 ml/kg，训练日根据出汗量补充。", "Aim for 30–35 ml of water per kg daily, adding more on training days as needed.") + "</p></div><div class=\"meal-days\">" + mealDays + "</div>" + avoidNote;
   }
 
   function renderBasis(plan) {
-    const goalText = plan.profile.goal === "cut" ? "维持热量下调约 15%" : plan.profile.goal === "gain" ? "维持热量上调约 10%" : "保持估算维持热量";
+    const goalText = plan.profile.goal === "cut" ? ui("维持热量下调约 15%", "About 15% below maintenance") : plan.profile.goal === "gain" ? ui("维持热量上调约 10%", "About 10% above maintenance") : ui("保持估算维持热量", "Estimated maintenance calories");
     const dailySets = plan.workouts[0].totalSets;
-    document.getElementById("basisTab").innerHTML = "<div class=\"basis-summary\"><div><p class=\"eyebrow\">透明计算</p><h3>数字从哪里来</h3></div><p>身体反应比公式更重要，连续观察 2–3 周后再调整。</p></div><div class=\"basis-grid\"><article class=\"basis-item\"><span>基础代谢 BMR</span><strong>" + plan.bmr + " kcal</strong><p>使用 Mifflin–St Jeor 公式，基于性别、年龄、身高和体重估算。</p></article><article class=\"basis-item\"><span>维持热量 TDEE</span><strong>" + plan.maintenance + " kcal</strong><p>基础代谢乘以你选择的日常活动系数。</p></article><article class=\"basis-item\"><span>目标调整</span><strong>" + goalLabels[plan.profile.goal] + "</strong><p>" + goalText + "；蛋白质按每公斤体重估算。</p></article><article class=\"basis-item\"><span>每日训练容量</span><strong>" + dailySets + " 有效组</strong><p>按训练目标和部位数均分，单个部位单次最多 10 组。</p></article></div>";
+    document.getElementById("basisTab").innerHTML = "<div class=\"basis-summary\"><div><p class=\"eyebrow\">" + ui("透明计算", "Transparent calculation") + "</p><h3>" + ui("数字从哪里来", "Where the numbers come from") + "</h3></div><p>" + ui("身体反应比公式更重要，连续观察 2–3 周后再调整。", "Your response matters more than a formula. Track progress for 2–3 weeks before adjusting.") + "</p></div><div class=\"basis-grid\"><article class=\"basis-item\"><span>" + ui("基础代谢 BMR", "Basal metabolic rate (BMR)") + "</span><strong>" + plan.bmr + " kcal</strong><p>" + ui("使用 Mifflin–St Jeor 公式，基于性别、年龄、身高和体重估算。", "Estimated from sex, age, height, and weight using the Mifflin–St Jeor equation.") + "</p></article><article class=\"basis-item\"><span>" + ui("维持热量 TDEE", "Maintenance calories (TDEE)") + "</span><strong>" + plan.maintenance + " kcal</strong><p>" + ui("基础代谢乘以你选择的日常活动系数。", "BMR multiplied by your selected daily activity factor.") + "</p></article><article class=\"basis-item\"><span>" + ui("目标调整", "Goal adjustment") + "</span><strong>" + label("goal", plan.profile.goal) + "</strong><p>" + goalText + ui("；蛋白质按每公斤体重估算。", "; protein is estimated per kg of body weight.") + "</p></article><article class=\"basis-item\"><span>" + ui("每日训练容量", "Daily training volume") + "</span><strong>" + dailySets + ui(" 有效组", " effective sets") + "</strong><p>" + ui("按训练目标和部位数均分，单个部位单次最多 10 组。", "Balanced by goal and body-part count, with up to 10 sets per body part in one session.") + "</p></article></div>";
   }
 
   function profileToForm(profile) {
@@ -390,7 +488,7 @@
     const target = Number(form.elements.days.value);
     const counter = document.getElementById("weekdayCount");
     const hint = document.getElementById("weekdayHint");
-    counter.textContent = "已选 " + selected + " / " + target + " 天";
+    counter.textContent = ui("已选 " + selected + " / " + target + " 天", "Selected " + selected + " / " + target + " days");
     hint.classList.toggle("error", selected !== target);
   }
 
@@ -407,7 +505,7 @@
     const days = Number(form.elements.days.value);
     const hint = document.getElementById("partsPerDayHint");
     if (!activePartCount) {
-      hint.textContent = "请至少保留一个训练部位。";
+      hint.textContent = ui("请至少保留一个训练部位。", "Keep at least one body part in the plan.");
       hint.classList.add("error");
       return;
     }
@@ -422,8 +520,8 @@
     const currentValue = Number(form.elements.partsPerDay.value);
     if (currentValue < minimumParts || currentValue > maximumParts) form.elements.partsPerDay.value = String(minimumParts);
     hint.textContent = minimumParts === maximumParts
-      ? "当前安排需要 " + minimumParts + " 个部位/天。"
-      : "当前可选择 " + minimumParts + "–" + maximumParts + " 个部位/天。";
+      ? ui("当前安排需要 " + minimumParts + " 个部位/天。", "This schedule requires " + minimumParts + " body parts/day.")
+      : ui("当前可选择 " + minimumParts + "–" + maximumParts + " 个部位/天。", "Choose " + minimumParts + "–" + maximumParts + " body parts/day.");
     hint.classList.remove("error");
   }
 
@@ -447,7 +545,7 @@
 
   function openCustomEditor(plan) {
     editorDraft = {
-      title: plan.customTitle || "我的" + plan.profile.days + "日训练计划",
+      title: plan.customTitle || ui("我的" + plan.profile.days + "日训练计划", "My " + plan.profile.days + "-day workout plan"),
       workouts: plan.workouts.map(function (workout) {
         return {
           day: workout.day,
@@ -464,19 +562,19 @@
 
   function renderEditorDays() {
     const partOptions = allParts.map(function (part) {
-      return "<option value=\"" + part + "\">" + partLabels[part] + "</option>";
+      return "<option value=\"" + part + "\">" + label("part", part) + "</option>";
     }).join("");
     document.getElementById("editorDays").innerHTML = editorDraft.workouts.map(function (workout, dayIndex) {
       const totalSets = workout.exercises.reduce(function (sum, exercise) { return sum + Number(exercise.sets); }, 0);
       const rows = workout.exercises.map(function (exercise, exerciseIndex) {
         return "<div class=\"exercise-editor-row\" data-day=\"" + dayIndex + "\" data-exercise=\"" + exerciseIndex + "\">" +
-          "<label class=\"exercise-field exercise-part-field\"><span>部位</span><select class=\"exercise-part\" data-field=\"part\">" + partOptions.replace("value=\"" + exercise.part + "\"", "value=\"" + exercise.part + "\" selected") + "</select></label>" +
-          "<label class=\"exercise-field exercise-name-field\"><span>动作</span><input class=\"exercise-name\" data-field=\"name\" value=\"" + escapeHtml(exercise.name) + "\" maxlength=\"40\"></label>" +
-          "<label class=\"exercise-field exercise-sets-field\"><span>组数</span><input class=\"exercise-sets\" data-field=\"sets\" type=\"number\" min=\"1\" max=\"10\" value=\"" + exercise.sets + "\"></label>" +
-          "<label class=\"exercise-field exercise-reps-field\"><span>次数或时长</span><input class=\"exercise-reps\" data-field=\"reps\" value=\"" + escapeHtml(exercise.reps) + "\" maxlength=\"24\"></label>" +
-          "<button class=\"remove-exercise-button\" type=\"button\" data-remove-exercise aria-label=\"删除动作\">×</button></div>";
+          "<label class=\"exercise-field exercise-part-field\"><span>" + ui("部位", "Body part") + "</span><select class=\"exercise-part\" data-field=\"part\">" + partOptions.replace("value=\"" + exercise.part + "\"", "value=\"" + exercise.part + "\" selected") + "</select></label>" +
+          "<label class=\"exercise-field exercise-name-field\"><span>" + ui("动作", "Exercise") + "</span><input class=\"exercise-name\" data-field=\"name\" value=\"" + escapeHtml(translateExerciseName(exercise.name)) + "\" maxlength=\"40\"></label>" +
+          "<label class=\"exercise-field exercise-sets-field\"><span>" + ui("组数", "Sets") + "</span><input class=\"exercise-sets\" data-field=\"sets\" type=\"number\" min=\"1\" max=\"10\" value=\"" + exercise.sets + "\"></label>" +
+          "<label class=\"exercise-field exercise-reps-field\"><span>" + ui("次数或时长", "Reps or time") + "</span><input class=\"exercise-reps\" data-field=\"reps\" value=\"" + escapeHtml(translateReps(exercise.reps)) + "\" maxlength=\"24\"></label>" +
+          "<button class=\"remove-exercise-button\" type=\"button\" data-remove-exercise aria-label=\"" + ui("删除动作", "Remove exercise") + "\">×</button></div>";
       }).join("");
-      return "<section class=\"editor-day\" data-editor-day=\"" + dayIndex + "\"><div class=\"editor-day-header\"><h3>" + workout.day + "</h3><span>" + totalSets + " 有效组</span></div><div class=\"exercise-editor-list\">" + rows + "</div><button class=\"add-exercise-button\" type=\"button\" data-add-exercise=\"" + dayIndex + "\">+ 添加动作</button></section>";
+      return "<section class=\"editor-day\" data-editor-day=\"" + dayIndex + "\"><div class=\"editor-day-header\"><h3>" + label("weekday", workout.weekday) + "</h3><span>" + totalSets + ui(" 有效组", " effective sets") + "</span></div><div class=\"exercise-editor-list\">" + rows + "</div><button class=\"add-exercise-button\" type=\"button\" data-add-exercise=\"" + dayIndex + "\">+ " + ui("添加动作", "Add exercise") + "</button></section>";
     }).join("");
   }
 
@@ -491,29 +589,29 @@
     return {
       day: day,
       weekday: weekday,
-      focus: parts.map(function (part) { return partLabels[part]; }).join(" · "),
-      duration: "约 " + Math.max(25, minutes - 8) + "–" + (minutes + 8) + " 分钟",
+      focus: parts.map(function (part) { return label("part", part); }).join(" · "),
+      duration: ui("约 " + Math.max(25, minutes - 8) + "–" + (minutes + 8) + " 分钟", "About " + Math.max(25, minutes - 8) + "–" + (minutes + 8) + " min"),
       totalSets: totalSets,
-      partVolumes: parts.map(function (part) { return partLabels[part] + " " + volumeByPart[part] + " 组"; }),
+      partVolumes: parts.map(function (part) { return label("part", part) + " " + volumeByPart[part] + ui(" 组", " sets"); }),
       exercises: details.map(formatExercise),
       exerciseDetails: details.map(function (detail) { return Object.assign({}, detail); })
     };
   }
 
   function saveCustomPlan() {
-    const title = document.getElementById("customPlanTitle").value.trim() || "我的自定义计划";
+    const title = document.getElementById("customPlanTitle").value.trim() || ui("我的自定义计划", "My custom plan");
     const errorNode = document.getElementById("editorError");
     for (const workout of editorDraft.workouts) {
       if (!workout.exercises.length) {
-        errorNode.textContent = workout.day + "至少需要一个动作。";
+        errorNode.textContent = ui(workout.day + "至少需要一个动作。", label("weekday", workout.weekday) + " needs at least one exercise.");
         return;
       }
       if (workout.exercises.some(function (exercise) { return !exercise.name.trim() || !exercise.reps.trim() || exercise.sets < 1 || exercise.sets > 10; })) {
-        errorNode.textContent = "请填写完整的动作名称、1–10 组和次数。";
+        errorNode.textContent = ui("请填写完整的动作名称、1–10 组和次数。", "Complete each exercise name, 1–10 sets, and reps.");
         return;
       }
       if (new Set(workout.exercises.map(function (exercise) { return exercise.part; })).size > 4) {
-        errorNode.textContent = workout.day + "最多安排四个训练部位。";
+        errorNode.textContent = ui(workout.day + "最多安排四个训练部位。", label("weekday", workout.weekday) + " can include up to four body parts.");
         return;
       }
     }
@@ -538,13 +636,13 @@
     localStorage.setItem(PLAN_KEY, JSON.stringify(currentPlan));
     renderPlan(currentPlan);
     closeDialog(document.getElementById("customPlanDialog"));
-    showToast("自定义计划已保存");
+    showToast(ui("自定义计划已保存", "Custom plan saved"));
   }
 
   async function encodeShareCode(plan) {
     const payload = {
       v: 2,
-      n: plan.customTitle || goalLabels[plan.profile.goal] + "训练计划",
+      n: plan.customTitle || ui(label("goal", plan.profile.goal) + "训练计划", label("goal", plan.profile.goal) + " workout plan"),
       w: plan.workouts.map(function (workout) {
         return [workout.weekday, getExerciseDetails(workout).map(function (exercise) {
           return [allParts.indexOf(exercise.part), exercise.name, exercise.sets, exercise.reps];
@@ -594,7 +692,7 @@
         payload = JSON.parse(new TextDecoder().decode(bytes));
       }
     } catch (error) {
-      throw new Error("分享码格式不正确。");
+      throw new Error(ui("分享码格式不正确。", "The share code format is invalid."));
     }
     validateSharePayload(payload);
     return payload;
@@ -618,20 +716,20 @@
 
   function validateSharePayload(payload) {
     if (!payload || payload.v !== 1 || typeof payload.title !== "string" || !Array.isArray(payload.workouts) || payload.workouts.length < 2 || payload.workouts.length > 6) {
-      throw new Error("分享码不是受支持的训练计划。" );
+      throw new Error(ui("分享码不是受支持的训练计划。", "This share code is not a supported workout plan."));
     }
     const weekdays = new Set();
     payload.workouts.forEach(function (workout) {
-      if (!weekdayLabels[workout.weekday] || weekdays.has(workout.weekday) || !Array.isArray(workout.exercises) || !workout.exercises.length || workout.exercises.length > 20) {
-        throw new Error("分享码中的训练日期或动作列表无效。" );
+      if (!labels.weekday[workout.weekday] || weekdays.has(workout.weekday) || !Array.isArray(workout.exercises) || !workout.exercises.length || workout.exercises.length > 20) {
+        throw new Error(ui("分享码中的训练日期或动作列表无效。", "The training days or exercise list in this share code are invalid."));
       }
       weekdays.add(workout.weekday);
       workout.exercises.forEach(function (exercise) {
         if (!exercise || !allParts.includes(exercise.part) || typeof exercise.name !== "string" || !exercise.name.trim() || exercise.name.length > 40 || !Number.isInteger(Number(exercise.sets)) || exercise.sets < 1 || exercise.sets > 10 || typeof exercise.reps !== "string" || !exercise.reps.trim() || exercise.reps.length > 24) {
-          throw new Error("分享码中的动作字段无效。" );
+          throw new Error(ui("分享码中的动作字段无效。", "An exercise in this share code has invalid fields."));
         }
       });
-      if (new Set(workout.exercises.map(function (exercise) { return exercise.part; })).size > 4) throw new Error("分享计划每天最多支持四个部位。" );
+      if (new Set(workout.exercises.map(function (exercise) { return exercise.part; })).size > 4) throw new Error(ui("分享计划每天最多支持四个部位。", "Shared plans support up to four body parts per day."));
     });
   }
 
@@ -641,9 +739,9 @@
     const output = document.getElementById("shareCodeOutput");
     const copyButton = document.getElementById("copyCodeButton");
     const codeMeta = document.getElementById("shareCodeMeta");
-    output.value = currentPlan && !importOnly ? "正在生成短码…" : "";
+    output.value = currentPlan && !importOnly ? ui("正在生成短码…", "Generating short code…") : "";
     copyButton.disabled = true;
-    codeMeta.textContent = currentPlan && !importOnly ? "正在压缩…" : "";
+    codeMeta.textContent = currentPlan && !importOnly ? ui("正在压缩…", "Compressing…") : "";
     document.getElementById("shareCodeInput").value = "";
     document.getElementById("shareError").textContent = "";
     showDialog(document.getElementById("shareDialog"));
@@ -653,10 +751,10 @@
         const code = await encodeShareCode(currentPlan);
         output.value = code;
         copyButton.disabled = false;
-        codeMeta.textContent = "短码共 " + code.length + " 个字符";
+        codeMeta.textContent = ui("短码共 " + code.length + " 个字符", code.length + " characters");
       } catch (error) {
         output.value = "";
-        codeMeta.textContent = "短码生成失败";
+        codeMeta.textContent = ui("短码生成失败", "Could not generate the short code");
       }
     }
   }
@@ -665,7 +763,7 @@
     const errorNode = document.getElementById("shareError");
     const applyButton = document.getElementById("applyShareCodeButton");
     applyButton.disabled = true;
-    applyButton.textContent = "正在导入…";
+    applyButton.textContent = ui("正在导入…", "Importing…");
     try {
       const payload = await decodeShareCode(document.getElementById("shareCodeInput").value);
       const weekdays = payload.workouts.map(function (workout) { return workout.weekday; });
@@ -688,9 +786,9 @@
       profile.excludeParts = excludedParts;
       const importedPlan = calculatePlan(profile);
       importedPlan.isCustom = true;
-      importedPlan.customTitle = payload.title.slice(0, 40) || "分享训练计划";
+      importedPlan.customTitle = payload.title.slice(0, 40) || ui("分享训练计划", "Shared workout plan");
       importedPlan.workouts = payload.workouts.map(function (workout) {
-        return createWorkout(weekdayLabels[workout.weekday], workout.weekday, workout.exercises.map(function (exercise) {
+        return createWorkout(label("weekday", workout.weekday), workout.weekday, workout.exercises.map(function (exercise) {
           return { part: exercise.part, name: exercise.name.trim(), sets: Number(exercise.sets), reps: exercise.reps.trim() };
         }));
       });
@@ -699,12 +797,12 @@
       localStorage.setItem(PLAN_KEY, JSON.stringify(importedPlan));
       renderPlan(importedPlan);
       closeDialog(document.getElementById("shareDialog"));
-      showToast("分享计划已导入");
+      showToast(ui("分享计划已导入", "Shared plan imported"));
     } catch (error) {
       errorNode.textContent = error.message;
     } finally {
       applyButton.disabled = false;
-      applyButton.textContent = "导入训练计划";
+      applyButton.textContent = ui("导入训练计划", "Import workout plan");
     }
   }
 
@@ -754,17 +852,17 @@
       localStorage.setItem(BACKGROUND_KEY, JSON.stringify(backgroundDraft));
       applyBackground(backgroundDraft);
       closeDialog(document.getElementById("backgroundDialog"));
-      showToast("工作台背景已保存");
+      showToast(ui("工作台背景已保存", "Workbench background saved"));
     } catch (error) {
-      document.getElementById("backgroundError").textContent = "图片无法保存，请选择更小的文件。";
+      document.getElementById("backgroundError").textContent = ui("图片无法保存，请选择更小的文件。", "The image could not be saved. Choose a smaller file.");
     }
   }
 
   function saveDraft() {
     const profile = getProfile();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
-    saveState.querySelector("span:last-child").textContent = "已自动保存";
-    window.setTimeout(function () { saveState.querySelector("span:last-child").textContent = "本机自动保存"; }, 1100);
+    saveState.querySelector("span:last-child").textContent = ui("已自动保存", "Saved");
+    window.setTimeout(function () { saveState.querySelector("span:last-child").textContent = ui("本机自动保存", "Saved locally"); }, 1100);
   }
 
   function activateTab(tabName) {
@@ -816,26 +914,34 @@
   function planToText(plan) {
     const p = plan.profile;
     const lines = [
-      "衡练 · " + (plan.isCustom ? plan.customTitle : goalLabels[p.goal] + "计划"),
-      p.height + " cm / " + p.weight + " kg / 每周 " + p.days + " 天 / " + locationLabels[p.location],
+      ui("衡练 · ", "HengLian · ") + (plan.isCustom ? plan.customTitle : ui(label("goal", p.goal) + "计划", label("goal", p.goal) + " plan")),
+      p.height + " cm / " + p.weight + " kg / " + ui("每周 " + p.days + " 天 / ", p.days + " days/week / ") + label("location", p.location),
       "",
-      "每日目标：" + plan.calories + " kcal，蛋白质 " + plan.protein + " g，碳水 " + plan.carbs + " g，脂肪 " + plan.fat + " g",
+      ui("每日目标：" + plan.calories + " kcal，蛋白质 " + plan.protein + " g，碳水 " + plan.carbs + " g，脂肪 " + plan.fat + " g", "Daily targets: " + plan.calories + " kcal, protein " + plan.protein + " g, carbs " + plan.carbs + " g, fat " + plan.fat + " g"),
       "",
-      "训练计划"
+      ui("训练计划", "Workout plan")
     ];
     plan.workouts.forEach(function (workout) {
-      lines.push(workout.day + " · " + workout.focus + "（" + workout.totalSets + " 有效组，" + workout.duration + "）");
-      workout.exercises.forEach(function (item) { lines.push("- " + item); });
+      const details = getExerciseDetails(workout);
+      const focus = Array.from(new Set(details.map(function (detail) { return label("part", detail.part); }))).join(" · ");
+      const minutes = Math.round(workout.totalSets * 3.5 + 10);
+      const duration = ui("约 " + Math.max(plan.isCustom ? 25 : 35, minutes - 8) + "–" + (minutes + 8) + " 分钟", "About " + Math.max(plan.isCustom ? 25 : 35, minutes - 8) + "–" + (minutes + 8) + " min");
+      lines.push(label("weekday", workout.weekday) + " · " + focus + ui("（" + workout.totalSets + " 有效组，" + duration + "）", " (" + workout.totalSets + " effective sets, " + duration + ")"));
+      details.forEach(function (detail) { lines.push("- " + translateExerciseName(detail.name) + " " + detail.sets + "×" + translateReps(detail.reps)); });
     });
-    lines.push("", "三日轮换餐单");
-    plan.meals.forEach(function (day) {
-      lines.push(day.day);
-      day.items.forEach(function (item) { lines.push("- " + item.name + "：" + item.food + "（约 " + item.calories + " kcal）"); });
+    const mealNames = [["早餐", "Breakfast"], ["午餐", "Lunch"], ["加餐", "Snack"], ["晚餐", "Dinner"]];
+    lines.push("", ui("三日轮换餐单", "Three-day rotating meal plan"));
+    plan.meals.forEach(function (day, dayIndex) {
+      lines.push(ui("第 " + (dayIndex + 1) + " 天", "Day " + (dayIndex + 1)));
+      day.items.forEach(function (item, itemIndex) { lines.push("- " + mealNames[itemIndex][language === "en" ? 1 : 0] + ui("：", ": ") + translateFood(item.food) + ui("（约 " + item.calories + " kcal）", " (about " + item.calories + " kcal)")); });
     });
-    lines.push("", "提示：本计划仅供一般健身与饮食参考，不替代医疗建议。");
+    lines.push("", ui("提示：本计划仅供一般健身与饮食参考，不替代医疗建议。", "Note: This plan is general fitness and nutrition guidance, not medical advice."));
     return lines.join("\n");
   }
 
+  document.getElementById("languageSelect").addEventListener("change", function (event) {
+    applyLanguage(event.target.value);
+  });
   form.addEventListener("input", saveDraft);
   form.addEventListener("change", saveDraft);
   form.elements.days.addEventListener("change", function () {
@@ -848,7 +954,7 @@
     const selected = form.querySelectorAll('[name="weekdays"]:checked').length;
     if (selected > targetDays) {
       event.target.checked = false;
-      showToast("最多选择 " + targetDays + " 个训练日");
+      showToast(ui("最多选择 " + targetDays + " 个训练日", "Choose up to " + targetDays + " training days"));
     }
     updateWeekdayCount();
   });
@@ -865,7 +971,7 @@
     localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
     renderPlan(plan);
     activateTab("training");
-    showToast(hadPlan ? "计划已更新并保存" : "计划已生成并保存");
+    showToast(hadPlan ? ui("计划已更新并保存", "Plan updated and saved") : ui("计划已生成并保存", "Plan generated and saved"));
     if (window.innerWidth < 761) planContent.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
@@ -890,7 +996,7 @@
     const exercise = editorDraft.workouts[Number(row.dataset.day)].exercises[Number(row.dataset.exercise)];
     exercise[event.target.dataset.field] = event.target.dataset.field === "sets" ? Number(event.target.value) : event.target.value;
     const totalSets = editorDraft.workouts[Number(row.dataset.day)].exercises.reduce(function (sum, item) { return sum + (Number(item.sets) || 0); }, 0);
-    document.querySelector('[data-editor-day="' + row.dataset.day + '"] .editor-day-header span').textContent = totalSets + " 有效组";
+    document.querySelector('[data-editor-day="' + row.dataset.day + '"] .editor-day-header span').textContent = totalSets + ui(" 有效组", " effective sets");
   });
 
   document.getElementById("editorDays").addEventListener("change", function (event) {
@@ -902,7 +1008,7 @@
     const addButton = event.target.closest("[data-add-exercise]");
     if (addButton) {
       const dayIndex = Number(addButton.dataset.addExercise);
-      editorDraft.workouts[dayIndex].exercises.push({ part: "chest", name: "新动作", sets: 3, reps: "8–12" });
+      editorDraft.workouts[dayIndex].exercises.push({ part: "chest", name: ui("新动作", "New exercise"), sets: 3, reps: "8–12" });
       renderEditorDays();
       return;
     }
@@ -918,7 +1024,7 @@
   document.getElementById("shareButton").addEventListener("click", function () { openShareDialog(false); });
   document.getElementById("importCodeButton").addEventListener("click", function () { openShareDialog(true); });
   document.getElementById("copyCodeButton").addEventListener("click", function () {
-    copyText(document.getElementById("shareCodeOutput").value, "分享码已复制");
+    copyText(document.getElementById("shareCodeOutput").value, ui("分享码已复制", "Share code copied"));
   });
   document.getElementById("applyShareCodeButton").addEventListener("click", applyShareCode);
 
@@ -963,12 +1069,12 @@
     errorNode.textContent = "";
     if (!file) return;
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      errorNode.textContent = "请选择 PNG、JPG 或 WebP 图片。";
+      errorNode.textContent = ui("请选择 PNG、JPG 或 WebP 图片。", "Choose a PNG, JPG, or WebP image.");
       event.target.value = "";
       return;
     }
     if (file.size > 1572864) {
-      errorNode.textContent = "图片超过 1.5 MB，请选择更小的文件。";
+      errorNode.textContent = ui("图片超过 1.5 MB，请选择更小的文件。", "The image is larger than 1.5 MB. Choose a smaller file.");
       event.target.value = "";
       return;
     }
@@ -977,7 +1083,7 @@
       backgroundDraft.image = String(reader.result);
       applyBackground(backgroundDraft);
     });
-    reader.addEventListener("error", function () { errorNode.textContent = "图片读取失败，请重新选择。"; });
+    reader.addEventListener("error", function () { errorNode.textContent = ui("图片读取失败，请重新选择。", "The image could not be read. Choose it again."); });
     reader.readAsDataURL(file);
   });
   document.getElementById("saveBackgroundButton").addEventListener("click", saveBackground);
@@ -986,7 +1092,7 @@
     backgroundDraft = getDefaultBackground();
     applyBackground(backgroundDraft);
     closeDialog(document.getElementById("backgroundDialog"));
-    showToast("背景已恢复默认");
+    showToast(ui("背景已恢复默认", "Background reset"));
   });
 
   document.querySelectorAll(".tab-button").forEach(function (button) {
@@ -995,13 +1101,13 @@
 
   document.getElementById("copyButton").addEventListener("click", function () {
     if (!currentPlan) return;
-    copyText(planToText(currentPlan), "计划已复制");
+    copyText(planToText(currentPlan), ui("计划已复制", "Plan copied"));
   });
 
   document.getElementById("printButton").addEventListener("click", function () { window.print(); });
 
   document.getElementById("deleteButton").addEventListener("click", function () {
-    if (!window.confirm("确定删除当前档案和计划吗？删除后无法恢复。")) return;
+    if (!window.confirm(ui("确定删除当前档案和计划吗？删除后无法恢复。", "Delete the current profile and plan? This cannot be undone."))) return;
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(PLAN_KEY);
     currentPlan = null;
@@ -1011,11 +1117,13 @@
     formError.textContent = "";
     planContent.hidden = true;
     emptyState.hidden = false;
-    document.getElementById("generateLabel").textContent = "生成我的计划";
+    document.getElementById("generateLabel").textContent = ui("生成我的计划", "Generate my plan");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    showToast("档案和计划已删除");
+    showToast(ui("档案和计划已删除", "Profile and plan deleted"));
   });
 
+  captureStaticTranslations();
+  applyLanguage(language, false);
   applyBackground(getSavedBackground());
 
   try {
