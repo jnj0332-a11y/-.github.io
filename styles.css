@@ -791,6 +791,10 @@ body.dialog-open { overflow: hidden; }
   .metric:first-child { border-top: 0; }
 }
 
+@media (max-width: 360px) {
+  .brand > span:last-child { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

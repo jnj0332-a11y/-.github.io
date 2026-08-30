@@ -27,7 +27,7 @@
   const allParts = ["chest", "back", "shoulders", "arms", "legs", "glutes", "core", "cardio"];
   const staticEnglish = {
     "衡": "H", "衡练": "HengLian", "衡练 · 健身计划工作台": "HengLian · Fitness Plan Workbench", "训练与饮食计划工作台": "Workout & nutrition planning",
-    "导入计划": "Import", "本机自动保存": "Saved locally", "个人档案": "Profile", "制定你的计划": "Build your plan", "身体信息": "Body details",
+    "导入计划": "Import", "安装应用": "Install", "安装衡练应用": "Install HengLian", "本机自动保存": "Saved locally", "个人档案": "Profile", "制定你的计划": "Build your plan", "身体信息": "Body details",
     "性别": "Sex", "男": "Male", "女": "Female", "年龄": "Age", "岁": "yrs", "身高": "Height", "体重": "Weight", "目标与节奏": "Goal & schedule",
     "减脂": "Fat loss", "温和热量缺口": "Moderate calorie deficit", "维持": "Maintain", "平衡体能状态": "Support steady performance", "增肌": "Muscle gain", "适度热量盈余": "Moderate calorie surplus",
     "日常活动水平": "Daily activity level", "久坐为主": "Mostly sedentary", "轻度活动（每周 1–3 次）": "Light activity (1–3 days/week)", "中度活动（每周 3–5 次）": "Moderate activity (3–5 days/week)", "高强度活动（每周 6–7 次）": "High activity (6–7 days/week)",
@@ -937,6 +937,32 @@
     });
     lines.push("", ui("提示：本计划仅供一般健身与饮食参考，不替代医疗建议。", "Note: This plan is general fitness and nutrition guidance, not medical advice."));
     return lines.join("\n");
+  }
+
+  let deferredInstallPrompt = null;
+  const installButton = document.getElementById("installButton");
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.hidden = false;
+  });
+  installButton.addEventListener("click", async function () {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+  });
+  window.addEventListener("appinstalled", function () {
+    deferredInstallPrompt = null;
+    installButton.hidden = true;
+    showToast(ui("衡练已安装", "HengLian installed"));
+  });
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname))) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./service-worker.js").catch(function () {});
+    });
   }
 
   document.getElementById("languageSelect").addEventListener("change", function (event) {
